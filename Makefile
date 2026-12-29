@@ -5,8 +5,8 @@ OUTPUT := eboot.bin
 
 CC := clang++
 LD := ld.lld
-CFLAGS := --target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables -O2 -I$(TOOLCHAIN)/include -I$(TOOLCHAIN)/include/c++/v1
-LDFLAGS := -m elf_x86_64 -pie --script $(TOOLCHAIN)/link.x --eh-frame-hdr -L$(TOOLCHAIN)/lib -lc -lkernel -lc++
+CFLAGS := --target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables -O2 -nostdinc -nostdinc++ -isystem $(TOOLCHAIN)/include -isystem $(TOOLCHAIN)/include/c++/v1
+LDFLAGS := -m elf_x86_64 -pie --script $(TOOLCHAIN)/link.x --eh-frame-hdr -L$(TOOLCHAIN)/lib $(TOOLCHAIN)/lib/crt1.o -lc -lkernel -lc++ -lScePosix
 
 all: $(OUTPUT)
 

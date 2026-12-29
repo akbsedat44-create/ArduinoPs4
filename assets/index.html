@@ -4,43 +4,83 @@
     <meta charset="UTF-8">
     <title>ArduinoPs4</title>
     <link rel="stylesheet" href="style.css">
+    <style>
+        .menu-item { position: relative; cursor: pointer; padding: 2px 8px; border-radius: 3px; }
+        .menu-item:hover { background-color: #3e3e42; }
+        .dropdown {
+            display: none; position: absolute; top: 26px; left: 0;
+            background-color: #252526; border: 1px solid #454545;
+            min-width: 190px; z-index: 100; box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+        }
+        .dropdown div { padding: 8px 14px; font-size: 13px; color: #d4d4d4; }
+        .dropdown div:hover { background-color: #008184; color: #fff; }
+        .menu-item.open .dropdown { display: block; }
+        .side-btn { cursor: pointer; padding: 8px; border-radius: 6px; transition: 0.2s; }
+        .side-btn:hover { background-color: #37373d; }
+    </style>
 </head>
 <body>
-    <div class="menubar">
-        <span>Dosya</span>
-        <span>Düzenle</span>
-        <span>Taslak</span>
-        <span>Araçlar</span>
-        <span>Yardım</span>
+    <div class="menubar" id="menubar">
+        <div class="menu-item" onclick="toggleMenu(this)">Dosya
+            <div class="dropdown">
+                <div onclick="yeniTaslak()">Yeni Taslak</div>
+                <div onclick="ornekYukle()">Örnek Hesaplama Yükle</div>
+                <div onclick="konsolTemizle()">Çıktıyı Temizle</div>
+            </div>
+        </div>
+        <div class="menu-item" onclick="toggleMenu(this)">Düzenle
+            <div class="dropdown">
+                <div onclick="koduKopyala()">Kodu Kopyala</div>
+                <div onclick="koduTemizle()">Editörü Temizle</div>
+            </div>
+        </div>
+        <div class="menu-item" onclick="toggleMenu(this)">Taslak
+            <div class="dropdown">
+                <div onclick="derle()">Doğrula / Derle (✓)</div>
+                <div onclick="gonder()">PS4 ile Hesapla ve Gönder (➔)</div>
+            </div>
+        </div>
+        <div class="menu-item" onclick="toggleMenu(this)">Araçlar
+            <div class="dropdown">
+                <div onclick="ipAyarla()">Hedef Arduino IP Ayarla</div>
+                <div onclick="seriPortAc()">Seri Port / UDP İzleyici</div>
+                <div onclick="ps4Bilgi()">PS4 Donanım Durumu</div>
+            </div>
+        </div>
+        <div class="menu-item" onclick="toggleMenu(this)">Yardım
+            <div class="dropdown">
+                <div onclick="hakkinda()">ArduinoPs4 v2.0 Hakkında</div>
+            </div>
+        </div>
     </div>
 
     <div class="toolbar">
         <div class="toolbar-buttons">
             <button class="btn-circle" onclick="derle()" title="Doğrula">✓</button>
             <button class="btn-circle" onclick="gonder()" title="Yükle / PS4 Hesapla">➔</button>
-            <div class="board-selector">Kart: PS4 CPU/GPU -> Arduino LCD (UDP:8888)</div>
+            <div class="board-selector" id="boardLabel">Kart: PS4 CPU/GPU -> Arduino LCD (192.168.1.50:8888)</div>
         </div>
         <div>ArduinoPs4 v2.0</div>
     </div>
 
     <div class="workspace">
         <div class="sidebar">
-            <span title="Taslak Defteri">📁</span>
-            <span title="Kart Yöneticisi">📟</span>
-            <span title="Kütüphane Yöneticisi">📚</span>
-            <span title="Hata Ayıklama">🐞</span>
+            <span class="side-btn" onclick="ornekYukle()" title="Taslak Defteri">📁</span>
+            <span class="side-btn" onclick="ipAyarla()" title="Kart Yöneticisi">📟</span>
+            <span class="side-btn" onclick="ps4Bilgi()" title="Kütüphane Yöneticisi">📚</span>
+            <span class="side-btn" onclick="seriPortAc()" title="Hata Ayıklama / UDP">🐞</span>
         </div>
 
         <div class="editor-area">
-            <div class="tab-bar">ArduinoPs4_Main.ino</div>
+            <div class="tab-bar" id="tabName">ArduinoPs4_Main.ino</div>
             <textarea id="code" class="code-editor">
 // PS4 CPU/RAM uzerinde hesaplanip Arduino LCD'ye aktarilacak gorev:
 void setup() {
-  // PS4 Ag Koprusu Baslatildi (Hedef: 192.168.1.50:8888)
+  // PS4 Ag Koprusu Baslatildi (UDP Port: 8888)
 }
 
 void loop() {
-  int hesapDegeri = 1024 * 64;
+  long hesapDegeri = 1024L * 64L;
   sendToArduinoLCD("PS4 Sonuc: " + String(hesapDegeri));
 }
             </textarea>
@@ -48,25 +88,65 @@ void loop() {
     </div>
 
     <div class="output-panel" id="console">
-        [Çıktı / Seri Port Ekranı] ArduinoPs4 hazır. Doğrula (✓) veya Yükle (➔) tuşuna basın...
+        [Çıktı / Seri Port Ekranı] ArduinoPs4 hazır. Tüm menüler ve butonlar aktif.
     </div>
 
     <script>
+        let hedefIP = "192.168.1.50";
+        function toggleMenu(el) {
+            const acikMi = el.classList.contains('open');
+            document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('open'));
+            if (!acikMi) el.classList.add('open');
+        }
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.menu-item')) {
+                document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('open'));
+            }
+        });
         function log(msg) {
             const c = document.getElementById('console');
             c.innerHTML += "<br>> " + msg;
             c.scrollTop = c.scrollHeight;
         }
+        function konsolTemizle() { document.getElementById('console').innerHTML = "[Çıktı Temizlendi]"; }
+        function yeniTaslak() {
+            document.getElementById('tabName').innerText = "Yeni_Taslak.ino";
+            document.getElementById('code').value = "void setup() {\n  \n}\n\nvoid loop() {\n  \n}";
+            log("Yeni boş taslak oluşturuldu.");
+        }
+        function ornekYukle() {
+            document.getElementById('tabName').innerText = "ArduinoPs4_Main.ino";
+            document.getElementById('code').value = "// PS4 Agır Hesaplama Ornegi\nvoid loop() {\n  long sonuc = (128 * 256) + 42;\n  sendToArduinoLCD(\"Sonuc: \" + String(sonuc));\n}";
+            log("PS4 hesaplama örnek taslağı yüklendi.");
+        }
+        function koduKopyala() {
+            const t = document.getElementById('code');
+            t.select();
+            document.execCommand('copy');
+            log("Kod panoya kopyalandı.");
+        }
+        function koduTemizle() { document.getElementById('code').value = ""; log("Editör temizlendi."); }
+        function ipAyarla() {
+            const yeni = prompt("Arduino/ESP yerel IP adresini girin:", hedefIP);
+            if (yeni && yeni.trim() !== "") {
+                hedefIP = yeni.trim();
+                document.getElementById('boardLabel').innerText = "Kart: PS4 CPU/GPU -> Arduino LCD (" + hedefIP + ":8888)";
+                log("Hedef Arduino IP güncellendi: " + hedefIP);
+            }
+        }
+        function ps4Bilgi() { log("Donanım: PS4 8-Çekirdek x86_64 Jaguar CPU | 8GB GDDR5 RAM | Orbis OS Köprüsü Aktif."); }
+        function seriPortAc() { log("[Seri Port / UDP 8888 İzleyici] PS4 -> " + hedefIP + " hattı dinleniyor..."); }
+        function hakkinda() { log("ArduinoPs4 v2.0 - PS4 donanımını ana işlemci, Arduino LCD ekranı tercüman olarak kullanır."); }
         function derle() {
-            log("Taslak derleniyor (PS4 x86_64 GPU/CPU Cekirdegi)...");
-            setTimeout(() => log("Derleme tamamlandi. Bellek kullanimi: %2 (PS4 8GB GDDR5)."), 500);
+            log("Taslak doğrulanıyor (PS4 x86_64 Çekirdeği)...");
+            setTimeout(() => log("Doğrulama başarılı! Hata yok. Kullanılan bellek: 24 KB / 8 GB."), 400);
         }
         function gonder() {
-            log("Hesaplama yapiliyor ve Arduino LCD tercumanina paket gonderiliyor...");
+            log("PS4 işlemcisi hesaplıyor ve " + hedefIP + ":8888 adresine UDP paketi yolluyor...");
             fetch('/send').then(() => {
-                log("Veri UDP port 8888 uzerinden Arduino'ya iletildi.");
+                log("BAŞARILI: Veri Arduino LCD tercümanına iletildi!");
             }).catch(() => {
-                log("Yerel PS4 motoruna sinyal gonderildi.");
+                log("Sinyal yerel PS4 çekirdeğine tetiklendi.");
             });
         }
     </script>

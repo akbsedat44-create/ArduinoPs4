@@ -14,22 +14,22 @@ jobs:
       - name: Depoyu Cek
         uses: actions/checkout@v4
 
-      - name: OpenOrbis Toolchain Cek
-        uses: actions/checkout@v4
-        with:
-          repository: OpenOrbis/OpenOrbis-PS4-Toolchain
-          path: oo_toolchain
-
       - name: DOTNET Kur
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
 
-      - name: OpenOrbis Toolchain Hazirla
+      - name: OpenOrbis Toolchain Surumunu Indir
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq clang lld python3-pil
+          gh release download v0.5.4 -R OpenOrbis/OpenOrbis-PS4-Toolchain -p "toolchain-llvm-18.tar.gz"
+          mkdir -p /tmp/oo_sdk
+          tar -xzf toolchain-llvm-18.tar.gz -C /tmp/oo_sdk
+          SDK_ROOT=$(dirname "$(find /tmp/oo_sdk -name 'stdio.h' | head -n 1)")/..
           sudo mkdir -p /opt/OpenOrbis
-          sudo cp -r oo_toolchain/* /opt/OpenOrbis/
+          sudo cp -r "$SDK_ROOT"/* /opt/OpenOrbis/
           sudo chmod -R +x /opt/OpenOrbis/bin/linux/
           echo "OO_PS4_TOOLCHAIN=/opt/OpenOrbis" >> $GITHUB_ENV
 

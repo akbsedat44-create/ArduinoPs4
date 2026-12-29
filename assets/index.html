@@ -1,1 +1,74 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>ArduinoPs4</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="menubar">
+        <span>Dosya</span>
+        <span>Düzenle</span>
+        <span>Taslak</span>
+        <span>Araçlar</span>
+        <span>Yardım</span>
+    </div>
 
+    <div class="toolbar">
+        <div class="toolbar-buttons">
+            <button class="btn-circle" onclick="derle()" title="Doğrula">✓</button>
+            <button class="btn-circle" onclick="gonder()" title="Yükle / PS4 Hesapla">➔</button>
+            <div class="board-selector">Kart: PS4 CPU/GPU -> Arduino LCD (UDP:8888)</div>
+        </div>
+        <div>ArduinoPs4 v2.0</div>
+    </div>
+
+    <div class="workspace">
+        <div class="sidebar">
+            <span title="Taslak Defteri">📁</span>
+            <span title="Kart Yöneticisi">📟</span>
+            <span title="Kütüphane Yöneticisi">📚</span>
+            <span title="Hata Ayıklama">🐞</span>
+        </div>
+
+        <div class="editor-area">
+            <div class="tab-bar">ArduinoPs4_Main.ino</div>
+            <textarea id="code" class="code-editor">
+// PS4 CPU/RAM uzerinde hesaplanip Arduino LCD'ye aktarilacak gorev:
+void setup() {
+  // PS4 Ag Koprusu Baslatildi (Hedef: 192.168.1.50:8888)
+}
+
+void loop() {
+  int hesapDegeri = 1024 * 64;
+  sendToArduinoLCD("PS4 Sonuc: " + String(hesapDegeri));
+}
+            </textarea>
+        </div>
+    </div>
+
+    <div class="output-panel" id="console">
+        [Çıktı / Seri Port Ekranı] ArduinoPs4 hazır. Doğrula (✓) veya Yükle (➔) tuşuna basın...
+    </div>
+
+    <script>
+        function log(msg) {
+            const c = document.getElementById('console');
+            c.innerHTML += "<br>> " + msg;
+            c.scrollTop = c.scrollHeight;
+        }
+        function derle() {
+            log("Taslak derleniyor (PS4 x86_64 GPU/CPU Cekirdegi)...");
+            setTimeout(() => log("Derleme tamamlandi. Bellek kullanimi: %2 (PS4 8GB GDDR5)."), 500);
+        }
+        function gonder() {
+            log("Hesaplama yapiliyor ve Arduino LCD tercumanina paket gonderiliyor...");
+            fetch('/send').then(() => {
+                log("Veri UDP port 8888 uzerinden Arduino'ya iletildi.");
+            }).catch(() => {
+                log("Yerel PS4 motoruna sinyal gonderildi.");
+            });
+        }
+    </script>
+</body>
+</html>

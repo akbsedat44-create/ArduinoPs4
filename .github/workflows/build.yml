@@ -8,21 +8,30 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    container:
-      image: openorbis/toolchain:latest
+    timeout-minutes: 5
 
     steps:
       - name: Depoyu Cek
         uses: actions/checkout@v4
 
-      - name: Kimlik Uzunluklarini Dogrula
+      - name: DOTNET Kur
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: OpenOrbis Toolchain Kur
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq clang lld python3-pil wget
+          wget -q https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz
+          sudo mkdir -p /opt/OpenOrbis
+          sudo tar -xzf toolchain-llvm-18.tar.gz -C /opt/OpenOrbis
+          echo "OO_PS4_TOOLCHAIN=/opt/OpenOrbis" >> $GITHUB_ENV
+
+      - name: Kimlik ve Eboot Derle
         run: |
           TITLE_ID="ARPS40001"
           CONTENT_ID="IV0000-ARPS40001_00-ARDUINOPS4IDE200"
           [ ${#TITLE_ID} -eq 9 ] && [ ${#CONTENT_ID} -eq 36 ]
-
-      - name: Eboot Derle
-        run: |
           make
           test -f eboot.bin
 
@@ -33,7 +42,7 @@ jobs:
           if [ -d "assets" ]; then cp -r assets/* pkg/assets/; fi
           python3 -c 'from PIL import Image, ImageDraw; W,H=512,512; img=Image.new("RGB",(W,H),(8,32,44)); d=ImageDraw.Draw(img); [d.line([(0,y),(W,y)],fill=(int(6+(y/H)*8),int(42+(y/H)*35),int(58+(y/H)*55))) for y in range(H)]; d.rounded_rectangle([24,24,488,488],radius=95,outline=(0,151,157),width=8); d.line([(75,130),(150,130),(185,165)],fill=(0,114,206),width=5); d.line([(435,380),(360,380),(325,345)],fill=(0,114,206),width=5); d.polygon([(110,235),(260,175),(415,225),(265,295)],fill=(0,145,150),outline=(10,25,35)); d.polygon([(105,265),(265,325),(410,255),(410,285),(265,355),(105,295)],fill=(0,110,120),outline=(10,25,35)); d.line([(185,205),(340,260)],fill=(0,180,255),width=6); d.line([(107,252),(265,310),(412,240)],fill=(30,160,255),width=5); d.ellipse([180,208,240,250],outline=(255,255,255),width=7); d.ellipse([235,208,295,250],outline=(255,255,255),width=7); d.line([(200,229),(220,229)],fill=(255,255,255),width=5); d.line([(255,229),(275,229)],fill=(255,255,255),width=5); d.line([(265,219),(265,239)],fill=(255,255,255),width=5); img.save("pkg/sce_sys/icon0.png","PNG")'
 
-      - name: param.sfo Olustur
+      - name: param.sfo ve FPKG Paketle
         run: |
           $OO_PS4_TOOLCHAIN/bin/linux/PkgTool.Core sfo_new pkg/sce_sys/param.sfo
           $OO_PS4_TOOLCHAIN/bin/linux/PkgTool.Core sfo_setentry pkg/sce_sys/param.sfo APP_TYPE --type Integer --maxsize 4 --value 1
@@ -46,8 +55,6 @@ jobs:
           $OO_PS4_TOOLCHAIN/bin/linux/PkgTool.Core sfo_setentry pkg/sce_sys/param.sfo TITLE_ID --type Utf8 --maxsize 12 --value "ARPS40001"
           $OO_PS4_TOOLCHAIN/bin/linux/PkgTool.Core sfo_setentry pkg/sce_sys/param.sfo VERSION --type Utf8 --maxsize 8 --value "01.00"
 
-      - name: GP4 ve FPKG Paketle
-        run: |
           $OO_PS4_TOOLCHAIN/bin/linux/PkgTool.Core gp4_new project.gp4
           $OO_PS4_TOOLCHAIN/bin/linux/PkgTool.Core gp4_proj_update --content_id IV0000-ARPS40001_00-ARDUINOPS4IDE200 --passcode 00000000000000000000000000000000 project.gp4
           cd pkg

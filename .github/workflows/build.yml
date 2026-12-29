@@ -22,7 +22,9 @@ jobs:
       - name: OpenOrbis Toolchain Kur
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq clang lld python3-pil git
-          sudo git clone --depth 1 https://github.com /opt/OpenOrbis
+          ORG="OpenOrbis"
+          REPO="OpenOrbis-PS4-Toolchain"
+          sudo git clone --depth 1 "https://github.com{ORG}/${REPO}.git" /opt/OpenOrbis
           sudo chmod -R +x /opt/OpenOrbis/bin/linux/
           echo "OO_PS4_TOOLCHAIN=/opt/OpenOrbis" >> $GITHUB_ENV
 
